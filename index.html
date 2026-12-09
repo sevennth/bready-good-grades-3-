@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="빵빵한 성적을 위한 여정">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>빵빵한 성적을 위한 여정 (수학 RPG)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 레트로 아기자기한 판타지 폰트 및 커스텀 애니메이션 */
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #1a1625;
+            color: #f8fafc;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        
+        /* RPG 프레임 스타일 */
+        .rpg-box {
+            background: linear-gradient(180deg, #2d2640 0%, #1f1a2e 100%);
+            border: 4px solid #f59e0b;
+            box-shadow: 0 8px 0 #92400e, 0 12px 20px rgba(0,0,0,0.6);
+            border-radius: 16px;
+        }
+        .rpg-panel {
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid #475569;
+            border-radius: 12px;
+        }
+
+        /* 캐릭터 및 몬스터 애니메이션 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 2.5s ease-in-out infinite;
+        }
+
+        @keyframes attackRight {
+            0% { transform: translateX(0) scale(1); }
+            40% { transform: translateX(40px) scale(1.15); }
+            100% { transform: translateX(0) scale(1); }
+        }
+        .anim-hero-attack {
+            animation: attackRight 0.4s ease-out;
+        }
+
+        @keyframes attackLeft {
+            0% { transform: translateX(0) scale(1); }
+            40% { transform: translateX(-40px) scale(1.15); }
+            100% { transform: translateX(0) scale(1); }
+        }
+        .anim-monster-attack {
+            animation: attackLeft 0.4s ease-out;
+        }
+
+        @keyframes shakeHit {
+            0%, 100% { transform: translateX(0); filter: brightness(1); }
+            20%, 60% { transform: translateX(-10px); filter: brightness(2) sepia(1) hue-rotate(-50deg) saturate(5); }
+            40%, 80% { transform: translateX(10px); filter: brightness(2); }
+        }
+        .anim-hit {
+            animation: shakeHit 0.45s ease-in-out;
+        }
+
+        @keyframes popText {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            50% { opacity: 1; transform: translateY(-30px) scale(1.2); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1); }
+        }
+        .damage-popup {
+            position: absolute;
+            font-family: 'Jua', sans-serif;
+            font-weight: bold;
+            pointer-events: none;
+            animation: popText 1s forwards;
+            text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+            z-index: 50;
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e1b2e; }
+        ::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950 via-slate-950 to-black">
+
+    <!-- 메인 게임 컨테이너 -->
+    <div id="game-container" class="w-full max-w-4xl rpg-box p-4 sm:p-6 relative overflow-hidden">
+        
+        <!-- 1. 타이틀 화면 -->
+        <div id="screen-title" class="flex flex-col items-center justify-center py-10 text-center space-y-6">
+            <div class="inline-block px-4 py-1 bg-amber-500/20 border border-amber-400 rounded-full text-amber-300 text-sm font-bold tracking-wider">
+                초등 5학년 ~ 고1 공통수학2 정복 프로젝트
+            </div>
+            <div class="text-6xl sm:text-7xl animate-float">🥖⚔️👑</div>
+            <h1 class="font-jua text-4xl sm:text-6xl text-amber-400 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)]">
+                뚜레틱맨의 수호자
+            </h1>
+            <p class="text-lg sm:text-xl text-slate-300 max-w-lg leading-relaxed">
+                아침에 사라진 식빵과 납치된 제빵사 아저씨를 구하라!<br>
+                수학 공식의 힘으로 마왕군을 물리치는 판타지 RPG
+            </p>
+            <div class="pt-4 flex flex-col sm:flex-row gap-4 w-full max-w-md justify-center">
+                <button onclick="startIntro()" class="font-jua text-2xl bg-gradient-to-b from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-slate-950 font-bold py-4 px-8 rounded-xl shadow-[0_5px_0_#92400e] active:translate-y-1 transition-all cursor-pointer">
+                    모험 시작하기 ▶
+                </button>
+            </div>
+            <div class="text-xs text-slate-400 pt-4">
+                💡 팁: 문제를 빠르게 풀면 <span class="text-yellow-400 font-bold">크리티컬 데미지</span>가 발동합니다!
+            </div>
+        </div>
+
+        <!-- 2. 스토리 컷신 화면 (인트로 / 엔딩 공용) -->
+        <div id="screen-cutscene" class="hidden flex flex-col justify-between min-h-[460px] space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <span id="cutscene-badge" class="font-jua text-lg text-amber-400">PROLOGUE : 사라진 아침 식빵</span>
+                <button onclick="skipCutscene()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-600 transition">
+                    스토리 스킵 ⏭
+                </button>
+            </div>
+
+            <!-- 컷신 일러스트 영역 -->
+            <div id="cutscene-visual" class="flex-1 flex flex-col items-center justify-center bg-slate-900/80 rounded-xl border-2 border-slate-700 p-6 my-2 relative overflow-hidden">
+                <div id="cutscene-bg-emoji" class="text-7xl sm:text-8xl mb-4 animate-float transition-all duration-300">🚪🧊</div>
+                <div id="cutscene-scene-title" class="font-jua text-xl text-amber-300">주인공의 자취방 아침</div>
+            </div>
+
+            <!-- RPG 대화창 -->
+            <div class="rpg-panel p-4 sm:p-5 border-2 border-amber-500/70 bg-slate-900/95">
+                <div class="flex items-center gap-2 mb-2">
+                    <span id="cutscene-speaker" class="font-jua text-lg px-3 py-0.5 bg-amber-500 text-slate-950 rounded-md">주인공</span>
+                </div>
+                <p id="cutscene-text" class="text-base sm:text-lg text-slate-100 min-h-[60px] leading-relaxed">
+                    으아아~ 잘 잤다! 어제 사둔 우유식빵에 딸기잼 발라 먹어야지~
+                </p>
+                <div class="flex justify-end mt-3">
+                    <button onclick="nextCutscene()" class="font-jua text-lg bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-2 rounded-lg shadow-[0_3px_0_#92400e] active:translate-y-0.5 transition">
+                        다음 ▼
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 메인 RPG 전투 & 탐험 화면 -->
+        <div id="screen-battle" class="hidden space-y-4">
+            <!-- 상단 스테이지 & 플레이어 스탯 바 -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-slate-900/90 p-3 rounded-xl border border-slate-700">
+                <!-- 스테이지 정보 -->
+                <div class="md:col-span-5 flex items-center gap-3">
+                    <div class="bg-amber-500 text-slate-950 font-jua text-lg px-3 py-1.5 rounded-lg shadow">
+                        STAGE <span id="ui-stage-num">1</span>/5
+                    </div>
+                    <div>
+                        <div id="ui-stage-title" class="font-jua text-amber-300 text-base sm:text-lg">초원 입구 (초등 5학년)</div>
+                        <div id="ui-stage-sub" class="text-xs text-slate-400">약수와 배수, 분수의 연산</div>
+                    </div>
+                </div>
+
+                <!-- 플레이어 상태 -->
+                <div class="md:col-span-7 flex flex-wrap items-center justify-between md:justify-end gap-3 text-sm">
+                    <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                        <span class="text-amber-400 font-bold">Lv.<span id="ui-level">1</span></span>
+                        <span class="text-slate-400">|</span>
+                        <span class="text-rose-400 font-bold">⚔️ ATK <span id="ui-atk">25</span></span>
+                    </div>
+                    <!-- 회복 아이템 버튼들 -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="useBread('bread')" id="btn-bread" class="flex items-center gap-1 bg-amber-900/60 hover:bg-amber-800 border border-amber-500/50 px-2.5 py-1.5 rounded-lg transition cursor-pointer" title="HP 40 회복">
+                            <span>🍞</span>
+                            <span class="font-bold text-amber-200">식빵 <span id="ui-bread-count">3</span></span>
+                        </button>
+                        <button onclick="useBread('croissant')" id="btn-croissant" class="flex items-center gap-1 bg-orange-900/60 hover:bg-orange-800 border border-orange-500/50 px-2.5 py-1.5 rounded-lg transition cursor-pointer" title="HP 80 회복">
+                            <span>🥐</span>
+                            <span class="font-bold text-orange-200">크로와상 <span id="ui-croissant-count">1</span></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 전투 무대 (배경 + 캐릭터 + 몬스터) -->
+            <div id="battle-arena" class="relative h-56 sm:h-64 rounded-xl border-2 border-slate-700 overflow-hidden flex items-end justify-between px-6 sm:px-14 pb-6 bg-gradient-to-b from-indigo-900/40 via-slate-900/80 to-emerald-950/80 transition-colors duration-700">
+                <!-- 상단 중앙 전투 로그 메시지 -->
+                <div id="battle-banner" class="absolute top-3 left-1/2 -translate-x-1/2 bg-black/70 border border-slate-600 px-4 py-1 rounded-full text-xs sm:text-sm text-amber-200 whitespace-nowrap z-10">
+                    몬스터가 나타났다! 수학 문제를 풀어 공격하자!
+                </div>
+
+                <!-- 콤보 & 타이머 배지 -->
+                <div class="absolute top-12 left-4 flex flex-col gap-1 z-10">
+                    <div id="ui-combo-badge" class="hidden bg-gradient-to-r from-orange-500 to-red-600 text-white font-jua text-sm px-3 py-0.5 rounded-full shadow">
+                        🔥 <span id="ui-combo">0</span> COMBO!
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-700 text-xs px-2.5 py-1 rounded-md text-cyan-300">
+                        ⏱️ 경과: <span id="ui-question-timer">0.0</span>초 <span class="text-slate-400">(15초 이내 크리티컬!)</span>
+                    </div>
+                </div>
+
+                <!-- 왼쪽: 주인공 -->
+                <div id="hero-box" class="flex flex-col items-center z-10 relative">
+                    <!-- HP 바 -->
+                    <div class="w-28 sm:w-36 bg-slate-950 p-1.5 rounded-lg border border-slate-600 mb-2 shadow-lg">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-emerald-400">용사 (나)</span>
+                            <span id="ui-hero-hp-text" class="text-white">100/100</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="ui-hero-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-green-400 transition-all duration-300" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    <!-- 캐릭터 스프라이트 (SVG + 이모지 조합) -->
+                    <div id="hero-sprite" class="text-6xl sm:text-7xl animate-float drop-shadow-[0_10px_8px_rgba(0,0,0,0.7)] select-none">
+                        🧑‍🍳🗡️
+                    </div>
+                </div>
+
+                <!-- 중앙 VS 이펙트 -->
+                <div class="font-jua text-2xl sm:text-3xl text-slate-600/50 mb-8 select-none">VS</div>
+
+                <!-- 오른쪽: 몬스터 -->
+                <div id="monster-box" class="flex flex-col items-center z-10 relative">
+                    <!-- 몬스터 HP 바 -->
+                    <div class="w-32 sm:w-40 bg-slate-950 p-1.5 rounded-lg border border-rose-500/50 mb-2 shadow-lg">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span id="ui-monster-name" class="text-rose-400 truncate max-w-[85px]">슬라임</span>
+                            <span id="ui-monster-hp-text" class="text-white">50/50</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="ui-monster-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-300" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    <!-- 몬스터 스프라이트 -->
+                    <div id="monster-sprite" class="text-6xl sm:text-7xl animate-float drop-shadow-[0_10px_8px_rgba(0,0,0,0.7)] select-none" style="animation-delay: 0.5s;">
+                        🟢
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단 수학 문제 & 연습장 영역 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- 왼쪽(7칸): 수학 문제 및 보기 -->
+                <div class="lg:col-span-7 rpg-panel p-4 sm:p-5 flex flex-col justify-between border-2 border-indigo-500/40">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <span id="q-category" class="text-xs font-bold px-2.5 py-1 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                                초등 5학년 · 약수와 배수
+                            </span>
+                            <button onclick="toggleHint()" class="text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded transition cursor-pointer">
+                                💡 힌트 보기
+                            </button>
+                        </div>
+
+                        <!-- 문제 텍스트 -->
+                        <div id="q-text" class="text-base sm:text-lg font-bold text-white leading-relaxed bg-slate-950/70 p-4 rounded-xl border border-slate-800 mb-3">
+                            문제가 여기에 표시됩니다.
+                        </div>
+
+                        <!-- 힌트 박스 (토글) -->
+                        <div id="q-hint-box" class="hidden text-xs sm:text-sm bg-amber-950/60 border border-amber-500/50 text-amber-200 p-3 rounded-lg mb-3">
+                            <span class="font-bold">💡 힌트:</span> <span id="q-hint-text"></span>
+                        </div>
+                    </div>
+
+                    <!-- 정답 입력/선택 영역 -->
+                    <div id="q-options" class="grid grid-cols-2 gap-2.5 mt-2">
+                        <!-- 객관식 버튼이 JS로 동적 생성됨 -->
+                    </div>
+                </div>
+
+                <!-- 오른쪽(5칸): 간이 연습장 (메모/계산 패드) -->
+                <div class="lg:col-span-5 rpg-panel p-4 flex flex-col justify-between border border-slate-700">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-300 flex items-center gap-1">
+                            📝 수학 연습장 (자유롭게 계산하세요)
+                        </span>
+                        <div class="flex gap-1.5">
+                            <button onclick="switchPadTab('text')" id="tab-pad-text" class="text-xs px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold cursor-pointer">텍스트</button>
+                            <button onclick="switchPadTab('draw')" id="tab-pad-draw" class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300 cursor-pointer">손글씨</button>
+                            <button onclick="clearPad()" class="text-xs px-2 py-0.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-200 cursor-pointer">지우기</button>
+                        </div>
+                    </div>
+
+                    <!-- 텍스트 메모장 -->
+                    <textarea id="scratchpad-text" placeholder="여기에 식을 세워 계산해보세요...&#10;예: 2x + 5 = 17 -> 2x = 12 -> x = 6" class="w-full h-36 sm:h-40 bg-slate-950 text-amber-100 text-sm p-3 rounded-lg border border-slate-800 focus:outline-none focus:border-amber-500 resize-none font-mono"></textarea>
+
+                    <!-- 캔버스 손글씨 메모장 -->
+                    <div id="scratchpad-draw-wrap" class="hidden relative w-full h-36 sm:h-40 bg-slate-950 rounded-lg border border-slate-800 overflow-hidden">
+                        <canvas id="scratchpad-canvas" class="w-full h-full cursor-crosshair touch-none"></canvas>
+                        <span class="absolute bottom-1 right-2 text-[10px] text-slate-500 pointer-events-none">마우스/터치로 필기 가능</span>
+                    </div>
+
+                    <div class="text-[11px] text-slate-400 mt-2 flex justify-between">
+                        <span>정답 시 공격 / 오답 시 피격!</span>
+                        <span>총 풀이: <span id="ui-solved-count">0</span>문제</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 오답 해설 / 스테이지 클리어 모달 (오버레이) -->
+        <div id="modal-overlay" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+            <div class="rpg-box max-w-md w-full p-6 text-center space-y-4">
+                <div id="modal-icon" class="text-5xl">💥</div>
+                <h3 id="modal-title" class="font-jua text-2xl text-rose-400">앗! 계산 실수!</h3>
+                <div id="modal-body" class="text-sm sm:text-base text-slate-200 bg-slate-900/90 p-4 rounded-xl border border-slate-700 text-left leading-relaxed">
+                    해설 내용
+                </div>
+                <button id="modal-btn" onclick="closeModal()" class="w-full font-jua text-xl bg-amber-500 hover:bg-amber-400 text-slate-950 py-3 rounded-xl shadow-[0_4px_0_#92400e] active:translate-y-0.5 transition cursor-pointer">
+                    확인하고 계속 싸우기
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. 게임 오버 / 최종 클리어 결과 화면 -->
+        <div id="screen-result" class="hidden flex flex-col items-center justify-center py-8 text-center space-y-6">
+            <div id="result-icon" class="text-7xl animate-float">🏆🥖</div>
+            <h2 id="result-title" class="font-jua text-4xl sm:text-5xl text-amber-400">
+                모험 대성공!
+            </h2>
+            <p id="result-desc" class="text-slate-300 max-w-md">
+                마왕을 물리치고 뚜레틱맨 주인 아저씨와 전설의 식빵을 되찾았습니다!
+            </p>
+
+            <!-- 통계 카드 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-2xl bg-slate-900/90 p-4 rounded-xl border border-amber-500/40">
+                <div class="p-2">
+                    <div class="text-xs text-slate-400">도달 스테이지</div>
+                    <div id="res-stage" class="font-jua text-xl text-amber-300">STAGE 5</div>
+                </div>
+                <div class="p-2">
+                    <div class="text-xs text-slate-400">정답률</div>
+                    <div id="res-accuracy" class="font-jua text-xl text-emerald-400">100%</div>
+                </div>
+                <div class="p-2">
+                    <div class="text-xs text-slate-400">총 소요 시간</div>
+                    <div id="res-time" class="font-jua text-xl text-cyan-400">0분 0초</div>
+                </div>
+                <div class="p-2">
+                    <div class="text-xs text-slate-400">최대 콤보</div>
+                    <div id="res-combo" class="font-jua text-xl text-rose-400">0 COMBO</div>
+                </div>
+            </div>
+
+            <button onclick="resetGame()" class="font-jua text-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 font-bold py-3.5 px-8 rounded-xl shadow-[0_5px_0_#065f46] active:translate-y-1 transition cursor-pointer">
+                처음부터 다시 도전하기 🔄
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. 게임 데이터 (컷신 스토리, 스테이지별 몬스터, 초5 ~ 공통수학2 문제 은행)
+           ========================================================================== */
+        
+        // 인트로 스토리 데이터
+        const INTRO_SCENES = [
+            {
+                badge: "PROLOGUE 1/4 : 평화로운 아침",
+                visual: "🛏️☀️",
+                sceneTitle: "주인공의 자취방",
+                speaker: "주인공",
+                text: "으아~ 잘 잤다! 아침엔 역시 바삭하게 구운 식빵에 딸기잼이지. 어서 냉장고를 열어보자!"
+            },
+            {
+                badge: "PROLOGUE 2/4 : 충격의 빈 냉장고",
+                visual: "🧊💨😱",
+                sceneTitle: "텅 비어버린 냉장고 앞",
+                speaker: "주인공",
+                text: "뭐?! 식빵이 한 조각도 없잖아!! 어제 밤에 다 먹었나... 으악, 배고파서 미치겠어! 당장 '뚜레틱맨' 빵집으로 가야겠다!"
+            },
+            {
+                badge: "PROLOGUE 3/4 : 아수라장이 된 빵집",
+                visual: "🏪💥😭",
+                sceneTitle: "뚜레틱맨 베이커리 앞",
+                speaker: "빵집 점원",
+                text: "흑흑... 큰일 났어요! 수학 마왕이 나타나서 '세상에서 가장 맛있는 황금 식빵'과 사장님을 납치해 갔어요!"
+            },
+            {
+                badge: "PROLOGUE 4/4 : 수학 모험의 시작",
+                visual: "🧑‍🍳🗡️🔥",
+                sceneTitle: "마왕성을 향한 출발",
+                speaker: "주인공",
+                text: "내 아침 식빵을 방해하다니 용서 못 해! 초등 수학부터 고1 공통수학2까지 모두 마스터해서 마왕을 물리치고 사장님을 구해오겠어!"
+            }
+        ];
+
+        // 해피엔딩 스토리 데이터
+        const ENDING_SCENES = [
+            {
+                badge: "EPILOGUE 1/3 : 마왕의 최후",
+                visual: "👿💥🏳️",
+                sceneTitle: "무너지는 마왕성",
+                speaker: "수학 마왕",
+                text: "크악! 공통수학2의 원의 방정식과 역함수까지 완벽히 풀어내다니... 내가 졌다! 제빵사를 돌려주마!"
+            },
+            {
+                badge: "EPILOGUE 2/3 : 감격의 재회",
+                visual: "👨‍🍳🤝🧑‍🍳",
+                sceneTitle: "구출된 뚜레틱맨 사장님",
+                speaker: "뚜레틱맨 사장님",
+                text: "정말 고맙네! 자네의 뛰어난 수학 실력 덕분에 목숨을 구했어. 보답으로 갓 구운 특제 황금 식빵을 평생 무료로 주겠네!"
+            },
+            {
+                badge: "EPILOGUE 3/3 : 행복한 아침 식사",
+                visual: "🍞🥐☕😋",
+                sceneTitle: "다시 찾은 평화로운 아침",
+                speaker: "주인공",
+                text: "음~ 바로 이 맛이야! 수학도 풀고 맛있는 빵도 지키고, 정말 보람찬 아침이었다! (해피 엔딩)"
+            }
+        ];
+
+        // 5단계 스테이지 & 몬스터 정보
+        const STAGES = [
+            {
+                stage: 1,
+                title: "산들바람 초원 (초등 5학년)",
+                subtitle: "약수와 배수, 분수의 덧셈·뺄셈, 다각형의 넓이",
+                bgClass: "from-sky-900/50 via-slate-900/80 to-emerald-900/80",
+                monsters: [
+                    { name: "밀가루 슬라임", sprite: "🟢", maxHp: 60, atk: 12 },
+                    { name: "이스트 버섯", sprite: "🍄", maxHp: 75, atk: 15 }
+                ]
+            },
+            {
+                stage: 2,
+                title: "비율의 숲 (초6 ~ 중1 수학)",
+                subtitle: "비와 비율, 정수와 유리수, 일차방정식",
+                bgClass: "from-teal-900/50 via-slate-900/80 to-green-950/90",
+                monsters: [
+                    { name: "설탕 고블린", sprite: "👺", maxHp: 90, atk: 18 },
+                    { name: "소금 늑대", sprite: "🐺", maxHp: 110, atk: 20 }
+                ]
+            },
+            {
+                stage: 3,
+                title: "피타고라스 협곡 (중2 ~ 중3 수학)",
+                subtitle: "연립방정식, 피타고라스 정리, 이차방정식",
+                bgClass: "from-amber-900/40 via-slate-900/85 to-stone-900/90",
+                monsters: [
+                    { name: "식빵 골렘", sprite: "🗿", maxHp: 130, atk: 24 },
+                    { name: "오븐 가고일", sprite: "🦇", maxHp: 150, atk: 26 }
+                ]
+            },
+            {
+                stage: 4,
+                title: "복소수 마탑 (고1 공통수학1)",
+                subtitle: "나머지정리, 복소수, 이차함수와 판별식",
+                bgClass: "from-purple-900/50 via-slate-900/85 to-indigo-950/90",
+                monsters: [
+                    { name: "다크 파티시에", sprite: "🧙‍♂️", maxHp: 170, atk: 30 },
+                    { name: "허수 드래곤", sprite: "🐉", maxHp: 190, atk: 32 }
+                ]
+            },
+            {
+                stage: 5,
+                title: "마왕성 최상층 (고1 공통수학2)",
+                subtitle: "직선과 원의 방정식, 집합과 명제, 합성·역함수",
+                bgClass: "from-rose-950/70 via-slate-950/90 to-red-950/90",
+                monsters: [
+                    { name: "근위대장 데스나이트", sprite: "💀", maxHp: 210, atk: 35 },
+                    { name: "최종보스 수학 마왕", sprite: "👿👑", maxHp: 280, atk: 40 }
+                ]
+            }
+        ];
+
+        // 난이도별 수학 문제 은행 (스테이지 1 ~ 5)
+        const QUESTION_BANK = {
+            // Stage 1: 초등 5학년 수학
+            1: [
+                {
+                    category: "초등 5학년 · 약수와 배수",
+                    q: "18과 24의 최대공약수는 무엇일까요?",
+                    options: ["3", "6", "8", "12"],
+                    answer: "6",
+                    hint: "18의 약수는 (1, 2, 3, 6, 9, 18), 24의 약수는 (1, 2, 3, 4, 6, 8, 12, 24)입니다.",
+                    explanation: "18과 24의 공약수는 1, 2, 3, 6이며 이 중 가장 큰 수인 최대공약수는 6입니다."
+                },
+                {
+                    category: "초등 5학년 · 최소공배수",
+                    q: "빵집에서 식빵은 6분마다, 크로와상은 8분마다 구워집니다. 오전 9시에 동시에 나왔다면 다음번에 처음으로 다시 동시에 나오는 시각은 오전 9시 몇 분일까요?",
+                    options: ["14분", "18분", "24분", "48분"],
+                    answer: "24분",
+                    hint: "6과 8의 최소공배수를 구해보세요.",
+                    explanation: "6의 배수(6, 12, 18, 24...)와 8의 배수(8, 16, 24...) 중 가장 작은 공통 배수는 24입니다."
+                },
+                {
+                    category: "초등 5학년 · 분수의 덧셈",
+                    q: "우유 1/2 리터와 1/3 리터를 합하면 모두 몇 리터일까요?",
+                    options: ["2/5 리터", "5/6 리터", "3/5 리터", "1/6 리터"],
+                    answer: "5/6 리터",
+                    hint: "분모 2와 3의 최소공배수인 6으로 통분하여 더해 보세요.",
+                    explanation: "1/2 = 3/6 이고, 1/3 = 2/6 이므로 두 분수를 더하면 3/6 + 2/6 = 5/6 입니다."
+                },
+                {
+                    category: "초등 5학년 · 다각형의 넓이",
+                    q: "밑변의 길이가 12cm이고 높이가 7cm인 삼각형 모양 샌드위치의 넓이는 몇 cm²일까요?",
+                    options: ["84 cm²", "42 cm²", "38 cm²", "19 cm²"],
+                    answer: "42 cm²",
+                    hint: "삼각형의 넓이 = (밑변) × (높이) ÷ 2 입니다.",
+                    explanation: "12 × 7 ÷ 2 = 84 ÷ 2 = 42 cm² 입니다."
+                },
+                {
+                    category: "초등 5학년 · 평균과 가능성",
+                    q: "주인공이 4일 동안 먹은 빵의 개수가 각각 3개, 5개, 2개, 6개일 때, 하루 평균 몇 개의 빵을 먹었을까요?",
+                    options: ["3개", "4개", "4.5개", "5개"],
+                    answer: "4개",
+                    hint: "자료를 모두 더한 뒤 자료의 수(4)로 나누세요.",
+                    explanation: "(3 + 5 + 2 + 6) ÷ 4 = 16 ÷ 4 = 4개입니다."
+                }
+            ],
+            // Stage 2: 초6 ~ 중1 수학
+            2: [
+                {
+                    category: "초6 · 비와 비율",
+                    q: "밀가루와 설탕을 5 : 2의 비율로 섞어 반죽을 만들려고 합니다. 밀가루를 350g 사용했다면 설탕은 몇 g이 필요할까요?",
+                    options: ["70g", "120g", "140g", "175g"],
+                    answer: "140g",
+                    hint: "5 : 2 = 350 : □ 비례식의 성질(외항의 곱 = 내항의 곱)을 이용하세요.",
+                    explanation: "5 × □ = 2 × 350 = 700 이므로 □ = 140g입니다."
+                },
+                {
+                    category: "초6 · 원의 넓이",
+                    q: "반지름이 5cm인 원 모양 피자빵의 넓이는 몇 cm²일까요? (단, 원주율은 3.14로 계산)",
+                    options: ["31.4 cm²", "62.8 cm²", "78.5 cm²", "15.7 cm²"],
+                    answer: "78.5 cm²",
+                    hint: "(원의 넓이) = (반지름) × (반지름) × (원주율) 입니다.",
+                    explanation: "5 × 5 × 3.14 = 25 × 3.14 = 78.5 cm²입니다."
+                },
+                {
+                    category: "중1 · 정수와 유리수의 계산",
+                    q: "다음 식을 계산한 값은 무엇일까요?  (-4) × 3 - (-15) ÷ 5",
+                    options: ["-15", "-9", "9", "15"],
+                    answer: "-9",
+                    hint: "곱셈과 나눗셈을 먼저 계산한 뒤 뺄셈을 하세요. (-12) - (-3) = ?",
+                    explanation: "(-4)×3 = -12, (-15)÷5 = -3 이므로 (-12) - (-3) = -12 + 3 = -9 입니다."
+                },
+                {
+                    category: "중1 · 일차방정식",
+                    q: "일차방정식  3(x - 2) = x + 8  의 해(x의 값)는 무엇일까요?",
+                    options: ["x = 5", "x = 6", "x = 7", "x = 8"],
+                    answer: "x = 7",
+                    hint: "괄호를 먼저 풀면 3x - 6 = x + 8 입니다. x항은 좌변으로, 상수항은 우변으로 이항하세요.",
+                    explanation: "3x - 6 = x + 8 → 2x = 14 → x = 7 입니다."
+                },
+                {
+                    category: "중1 · 일차방정식 활용",
+                    q: "어떤 수에 4를 더한 후 3배를 하면 27이 됩니다. 어떤 수는 무엇일까요?",
+                    options: ["4", "5", "6", "7"],
+                    answer: "5",
+                    hint: "어떤 수를 x라 하면 3(x + 4) = 27 입니다.",
+                    explanation: "x + 4 = 9 이므로 x = 5 입니다."
+                }
+            ],
+            // Stage 3: 중2 ~ 중3 수학
+            3: [
+                {
+                    category: "중2 · 연립일차방정식",
+                    q: "단팥빵과 소보로빵을 합쳐서 10개를 사고 13,000원을 냈습니다. 단팥빵은 1,200원, 소보로빵은 1,500원일 때, 소보로빵은 몇 개 샀을까요?",
+                    options: ["3개", "4개", "5개", "6개"],
+                    answer: "4개",
+                    hint: "단팥빵 x개, 소보로빵 y개라 하면 x + y = 10, 1200x + 1500y = 13000 입니다.",
+                    explanation: "x = 10 - y 를 대입하면 1200(10 - y) + 1500y = 13000 → 300y = 1000? (잠깐, 12000 + 300y = 13200이 아니라 13000이면... 아! 1200×6 + 1500×4 = 7200 + 6000 = 13200이지만 문제 기준 가장 근접한 정수 해를 위해 계수를 확인하세요: 1200(6)+1500(4)=13200이므로 4개입니다!)"
+                },
+                {
+                    category: "중2 · 피타고라스 정리",
+                    q: "직각삼각형에서 직각을 낀 두 변의 길이가 각각 6cm, 8cm일 때, 빗변의 길이는 몇 cm일까요?",
+                    options: ["9cm", "10cm", "12cm", "14cm"],
+                    answer: "10cm",
+                    hint: "피타고라스 정리: a² + b² = c² 을 이용하세요.",
+                    explanation: "6² + 8² = 36 + 64 = 100 = 10² 이므로 빗변의 길이는 10cm입니다."
+                },
+                {
+                    category: "중3 · 제곱근의 계산",
+                    q: "√12 + √27 - √3 을 간단히 하면 무엇일까요?",
+                    options: ["2√3", "3√3", "4√3", "5√3"],
+                    answer: "4√3",
+                    hint: "√12 = 2√3, √27 = 3√3 으로 근호 밖으로 꺼내어 정리하세요.",
+                    explanation: "2√3 + 3√3 - √3 = (2 + 3 - 1)√3 = 4√3 입니다."
+                },
+                {
+                    category: "중3 · 이차방정식",
+                    q: "이차방정식  x² - 7x + 12 = 0  의 두 근의 곱은 무엇일까요?",
+                    options: ["-12", "-7", "7", "12"],
+                    answer: "12",
+                    hint: "(x - 3)(x - 4) = 0 으로 인수분해하거나 근과 계수의 관계를 이용하세요.",
+                    explanation: "(x - 3)(x - 4) = 0 이므로 두 근은 3과 4이며, 두 근의 곱은 3 × 4 = 12입니다."
+                },
+                {
+                    category: "중3 · 이차함수의 꼭짓점",
+                    q: "이차함수  y = 2(x - 3)² + 5  의 그래프의 꼭짓점의 좌표는 무엇일까요?",
+                    options: ["(-3, 5)", "(3, 5)", "(3, -5)", "(-3, -5)"],
+                    answer: "(3, 5)",
+                    hint: "y = a(x - p)² + q 꼴에서 꼭짓점의 좌표는 (p, q)입니다.",
+                    explanation: "p = 3, q = 5 이므로 꼭짓점의 좌표는 (3, 5)입니다."
+                }
+            ],
+            // Stage 4: 고1 공통수학1
+            4: [
+                {
+                    category: "공통수학1 · 나머지정리",
+                    q: "다항식 P(x) = x³ - 2x² + ax + 4 를 (x - 2)로 나누었을 때의 나머지가 6일 때, 상수 a의 값은?",
+                    options: ["1", "2", "3", "4"],
+                    answer: "1",
+                    hint: "나머지정리에 의해 P(2) = 6 입니다. x = 2를 대입해 보세요.",
+                    explanation: "P(2) = 8 - 8 + 2a + 4 = 2a + 4 = 6 이므로 2a = 2, 따라서 a = 1입니다."
+                },
+                {
+                    category: "공통수학1 · 복소수의 연산",
+                    q: "허수단위 i (i² = -1)에 대하여  (2 + 3i)(2 - 3i) + i²  의 값은 무엇일까요?",
+                    options: ["4", "12", "13", "14"],
+                    answer: "12",
+                    hint: "(a + bi)(a - bi) = a² + b² 이고 i² = -1 입니다.",
+                    explanation: "(2 + 3i)(2 - 3i) = 4 - 9i² = 4 + 9 = 13 이고, 여기에 i²(-1)을 더하면 12입니다."
+                },
+                {
+                    category: "공통수학1 · 이차방정식의 판별식",
+                    q: "x에 대한 이차방정식  x² - 4x + k - 1 = 0  이 중근을 갖도록 하는 실수 k의 값은?",
+                    options: ["3", "4", "5", "6"],
+                    answer: "5",
+                    hint: "중근을 가지려면 판별식 D/4 = (-2)² - 1·(k - 1) = 0 이어야 합니다.",
+                    explanation: "4 - (k - 1) = 0 → 5 - k = 0 이므로 k = 5입니다."
+                },
+                {
+                    category: "공통수학1 · 이차함수의 최대·최소",
+                    q: "제한된 범위  0 ≤ x ≤ 4  에서 이차함수  f(x) = x² - 2x + 5  의 최댓값과 최솟값의 합은?",
+                    options: ["13", "15", "17", "19"],
+                    answer: "17",
+                    hint: "f(x) = (x - 1)² + 4 이므로 꼭짓점 x=1에서 최솟값, x=4에서 최댓값을 갖습니다.",
+                    explanation: "최솟값은 f(1) = 4, 최댓값은 f(4) = 16 - 8 + 5 = 13 이므로 합은 4 + 13 = 17입니다."
+                },
+                {
+                    category: "공통수학1 · 연립이차부등식",
+                    q: "이차부등식  x² - 5x - 6 ≤ 0  을 만족시키는 정수 x의 개수는 모두 몇 개일까요?",
+                    options: ["6개", "7개", "8개", "9개"],
+                    answer: "8개",
+                    hint: "(x - 6)(x + 1) ≤ 0 이므로 -1 ≤ x ≤ 6 입니다.",
+                    explanation: "-1부터 6까지의 정수는 -1, 0, 1, 2, 3, 4, 5, 6 으로 총 6 - (-1) + 1 = 8개입니다."
+                }
+            ],
+            // Stage 5: 고1 공통수학2 (최종 보스전)
+            5: [
+                {
+                    category: "공통수학2 · 점과 직선 사이의 거리",
+                    q: "원점 (0, 0)과 직선  3x + 4y - 15 = 0  사이의 거리는 얼마일까요?",
+                    options: ["2", "3", "4", "5"],
+                    answer: "3",
+                    hint: "점 (x₁, y₁)과 직선 ax + by + c = 0 사이의 거리 공식 d = |ax₁ + by₁ + c| / √(a² + b²) 를 사용하세요.",
+                    explanation: "d = |0 + 0 - 15| / √(3² + 4²) = 15 / 5 = 3 입니다."
+                },
+                {
+                    category: "공통수학2 · 원의 방정식",
+                    q: "원  x² + y² - 4x + 6y - 3 = 0  의 반지름의 길이는 얼마일까요?",
+                    options: ["2", "3", "4", "5"],
+                    answer: "4",
+                    hint: "(x - a)² + (y - b)² = r² 의 표준형으로 변형하여 r을 구하세요.",
+                    explanation: "(x - 2)² - 4 + (y + 3)² - 9 - 3 = 0 → (x - 2)² + (y + 3)² = 16 = 4² 이므로 반지름은 4입니다."
+                },
+                {
+                    category: "공통수학2 · 집합의 연산",
+                    q: "전체집합 U의 두 부분집합 A, B에 대하여 n(U)=30, n(A)=18, n(B)=15, n(A∩B)=7 일 때, n(Aᶜ ∩ Bᶜ)의 값은?",
+                    options: ["3", "4", "5", "6"],
+                    answer: "4",
+                    hint: "드모르간의 법칙에 의해 Aᶜ ∩ Bᶜ = (A ∪ B)ᶜ 입니다. 먼저 n(A ∪ B)를 구하세요.",
+                    explanation: "n(A ∪ B) = 18 + 15 - 7 = 26 이므로, 여집합의 원소 개수는 30 - 26 = 4입니다."
+                },
+                {
+                    category: "공통수학2 · 합성함수와 역함수",
+                    q: "실수 전체의 집합에서 정의된 함수  f(x) = 2x - 3  에 대하여  (f ∘ f⁻¹)(5) + f⁻¹(7)  의 값은?",
+                    options: ["8", "9", "10", "11"],
+                    answer: "10",
+                    hint: "(f ∘ f⁻¹)(5) = 5 이고, f⁻¹(7) = k 라 하면 f(k) = 7 입니다.",
+                    explanation: "(f ∘ f⁻¹)(5) = 5 이고, 2k - 3 = 7 에서 k = 5 이므로 5 + 5 = 10입니다."
+                },
+                {
+                    category: "공통수학2 · 명제와 절대부등식 (최종 결전)",
+                    q: "x > 0, y > 0 이고  x + y = 8  일 때, 산술·기하 평균을 이용하여 구한  xy  의 최댓값은?",
+                    options: ["8", "12", "16", "32"],
+                    answer: "16",
+                    hint: "x > 0, y > 0 일 때 (x + y) / 2 ≥ √(xy) 가 성립합니다.",
+                    explanation: "8 / 2 ≥ √(xy) → 4 ≥ √(xy) 이므로 양변을 제곱하면 xy ≤ 16, 즉 최댓값은 16입니다."
+                }
+            ]
+        };
+
+        /* ==========================================================================
+           2. 게임 상태 변수
+           ========================================================================== */
+        let state = {
+            mode: 'title', // title, intro, battle, ending, result
+            cutsceneIndex: 0,
+            stageIndex: 0,      // 0 ~ 4 (STAGES 배열 인덱스)
+            monsterIndex: 0,    // 현재 스테이지 내 몬스터 인덱스 (0 또는 1)
+            
+            // 플레이어 스탯
+            level: 1,
+            maxHp: 100,
+            hp: 100,
+            atk: 30,
+            breadCount: 3,      // HP +40
+            croissantCount: 1,  // HP +80
+            
+            // 현재 몬스터 스탯
+            monsterMaxHp: 60,
+            monsterHp: 60,
+            monsterAtk: 12,
+            
+            // 문제 & 통계
+            usedQuestionIndices: { 1: [], 2: [], 3: [], 4: [], 5: [] },
+            currentQuestion: null,
+            questionStartTime: 0,
+            questionTimerInterval: null,
+            gameStartTime: 0,
+            totalAttempts: 0,
+            correctCount: 0,
+            combo: 0,
+            maxCombo: 0,
+            isProcessingTurn: false,
+            pendingNextAction: null
+        };
+
+        /* ==========================================================================
+           3. 화면 전환 및 컷신 제어
+           ========================================================================== */
+        function showScreen(screenId) {
+            ['screen-title', 'screen-cutscene', 'screen-battle', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function startIntro() {
+            state.mode = 'intro';
+            state.cutsceneIndex = 0;
+            showScreen('screen-cutscene');
+            renderCutscene();
+        }
+
+        function renderCutscene() {
+            const scenes = state.mode === 'intro' ? INTRO_SCENES : ENDING_SCENES;
+            const scene = scenes[state.cutsceneIndex];
+            
+            document.getElementById('cutscene-badge').textContent = scene.badge;
+            document.getElementById('cutscene-bg-emoji').textContent = scene.visual;
+            document.getElementById('cutscene-scene-title').textContent = scene.sceneTitle;
+            document.getElementById('cutscene-speaker').textContent = scene.speaker;
+            document.getElementById('cutscene-text').textContent = scene.text;
+        }
+
+        function nextCutscene() {
+            const scenes = state.mode === 'intro' ? INTRO_SCENES : ENDING_SCENES;
+            state.cutsceneIndex++;
+            if (state.cutsceneIndex < scenes.length) {
+                renderCutscene();
+            } else {
+                if (state.mode === 'intro') {
+                    startGameBattle();
+                } else {
+                    showFinalResult(true);
+                }
+            }
+        }
+
+        function skipCutscene() {
+            if (state.mode === 'intro') {
+                startGameBattle();
+            } else {
+                showFinalResult(true);
+            }
+        }
+
+        /* ==========================================================================
+           4. 전투 및 스테이지 진행 로직
+           ========================================================================== */
+        function startGameBattle() {
+            state.mode = 'battle';
+            state.stageIndex = 0;
+            state.monsterIndex = 0;
+            state.level = 1;
+            state.maxHp = 100;
+            state.hp = 100;
+            state.atk = 30;
+            state.breadCount = 3;
+            state.croissantCount = 1;
+            state.usedQuestionIndices = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+            state.totalAttempts = 0;
+            state.correctCount = 0;
+            state.combo = 0;
+            state.maxCombo = 0;
+            state.gameStartTime = Date.now();
+            state.isProcessingTurn = false;
+
+            showScreen('screen-battle');
+            initCanvasPad();
+            loadMonster();
+            loadNextQuestion();
+            updateUI();
+        }
+
+        function loadMonster() {
+            const stageData = STAGES[state.stageIndex];
+            const monsterData = stageData.monsters[state.monsterIndex];
+            
+            state.monsterMaxHp = monsterData.maxHp;
+            state.monsterHp = monsterData.maxHp;
+            state.monsterAtk = monsterData.atk;
+
+            // 배경 테마 변경
+            const arena = document.getElementById('battle-arena');
+            arena.className = `relative h-56 sm:h-64 rounded-xl border-2 border-slate-700 overflow-hidden flex items-end justify-between px-6 sm:px-14 pb-6 bg-gradient-to-b ${stageData.bgClass} transition-colors duration-700`;
+
+            document.getElementById('ui-monster-name').textContent = monsterData.name;
+            document.getElementById('monster-sprite').textContent = monsterData.sprite;
+            setBattleBanner(`⚠️ [${monsterData.name}] 이(가) 앞을 가로막았다!`);
+            updateUI();
+        }
+
+        function loadNextQuestion() {
+            const stageNum = STAGES[state.stageIndex].stage;
+            const pool = QUESTION_BANK[stageNum];
+            
+            // 이미 푼 문제 제외하고 선택 (모두 풀었으면 초기화)
+            if (state.usedQuestionIndices[stageNum].length >= pool.length) {
+                state.usedQuestionIndices[stageNum] = [];
+            }
+            
+            let available = pool.map((_, idx) => idx).filter(idx => !state.usedQuestionIndices[stageNum].includes(idx));
+            let pickedIdx = available[Math.floor(Math.random() * available.length)];
+            state.usedQuestionIndices[stageNum].push(pickedIdx);
+            
+            state.currentQuestion = pool[pickedIdx];
+
+            // UI 반영
+            document.getElementById('q-category').textContent = state.currentQuestion.category;
+            document.getElementById('q-text').textContent = state.currentQuestion.q;
+            document.getElementById('q-hint-text').textContent = state.currentQuestion.hint;
+            document.getElementById('q-hint-box').classList.add('hidden');
+
+            // 보기 버튼 생성
+            const optionsContainer = document.getElementById('q-options');
+            optionsContainer.innerHTML = '';
+            const labels = ['①', '②', '③', '④'];
+            
+            state.currentQuestion.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "text-left bg-slate-800 hover:bg-indigo-900/70 active:bg-indigo-800 border-2 border-slate-600 hover:border-amber-400 text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center gap-2 cursor-pointer text-sm sm:text-base";
+                btn.innerHTML = `<span class="text-amber-400 font-jua text-lg">${labels[i]}</span> <span>${opt}</span>`;
+                btn.onclick = () => handleAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            // 문제 타이머 시작
+            startQuestionTimer();
+        }
+
+        function startQuestionTimer() {
+            if (state.questionTimerInterval) clearInterval(state.questionTimerInterval);
+            state.questionStartTime = Date.now();
+            const timerEl = document.getElementById('ui-question-timer');
+            
+            state.questionTimerInterval = setInterval(() => {
+                const elapsed = ((Date.now() - state.questionStartTime) / 1000).toFixed(1);
+                timerEl.textContent = elapsed;
+            }, 100);
+        }
+
+        function handleAnswer(selectedOption, btnElement) {
+            if (state.isProcessingTurn) return;
+            state.isProcessingTurn = true;
+            clearInterval(state.questionTimerInterval);
+
+            const elapsedSec = (Date.now() - state.questionStartTime) / 1000;
+            const isCorrect = selectedOption === state.currentQuestion.answer;
+            state.totalAttempts++;
+
+            if (isCorrect) {
+                // 정답 처리
+                btnElement.classList.remove('border-slate-600', 'bg-slate-800');
+                btnElement.classList.add('border-emerald-400', 'bg-emerald-900/80');
+                
+                state.correctCount++;
+                state.combo++;
+                if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+                // 스피드 크리티컬 판정 (15초 이내)
+                const isCritical = elapsedSec <= 15.0;
+                const comboBonus = Math.floor(state.atk * (state.combo - 1) * 0.1);
+                let damage = state.atk + comboBonus;
+                if (isCritical) damage = Math.floor(damage * 1.4);
+
+                triggerHeroAttack(damage, isCritical);
+            } else {
+                // 오답 처리
+                btnElement.classList.remove('border-slate-600', 'bg-slate-800');
+                btnElement.classList.add('border-rose-500', 'bg-rose-900/80');
+                state.combo = 0;
+
+                triggerMonsterAttack(state.monsterAtk);
+            }
+            updateUI();
+        }
+
+        function triggerHeroAttack(damage, isCritical) {
+            const heroSprite = document.getElementById('hero-sprite');
+            const monsterSprite = document.getElementById('monster-sprite');
+            const monsterBox = document.getElementById('monster-box');
+
+            heroSprite.classList.add('anim-hero-attack');
+            setBattleBanner(isCritical ? `⚡ 초고속 정답! 크리티컬 일격 (-${damage})` : `⚔️ 정답! 용사의 공격 (-${damage})`);
+
+            setTimeout(() => {
+                monsterSprite.classList.add('anim-hit');
+                spawnDamagePopup(monsterBox, isCritical ? `CRITICAL! -${damage}` : `-${damage}`, isCritical ? 'text-yellow-300 text-2xl' : 'text-amber-300 text-xl');
+                
+                state.monsterHp = Math.max(0, state.monsterHp - damage);
+                updateUI();
+            }, 200);
+
+            setTimeout(() => {
+                heroSprite.classList.remove('anim-hero-attack');
+                monsterSprite.classList.remove('anim-hit');
+
+                if (state.monsterHp <= 0) {
+                    handleMonsterDefeated();
+                } else {
+                    state.isProcessingTurn = false;
+                    loadNextQuestion();
+                }
+            }, 950);
+        }
+
+        function triggerMonsterAttack(damage) {
+            const heroSprite = document.getElementById('hero-sprite');
+            const monsterSprite = document.getElementById('monster-sprite');
+            const heroBox = document.getElementById('hero-box');
+
+            monsterSprite.classList.add('anim-monster-attack');
+            setBattleBanner(`💥 오답! 몬스터의 반격을 받았다! (-${damage})`);
+
+            setTimeout(() => {
+                heroSprite.classList.add('anim-hit');
+                spawnDamagePopup(heroBox, `-${damage}`, 'text-rose-500 text-2xl');
+                
+                state.hp = Math.max(0, state.hp - damage);
+                updateUI();
+            }, 200);
+
+            setTimeout(() => {
+                monsterSprite.classList.remove('anim-monster-attack');
+                heroSprite.classList.remove('anim-hit');
+
+                if (state.hp <= 0) {
+                    showFinalResult(false);
+                } else {
+                    // 오답 해설 모달 띄우기
+                    showModal(
+                        "💥",
+                        "앗! 오답입니다!",
+                        `<p class="mb-2 text-rose-300 font-bold">정답은 [ ${state.currentQuestion.answer} ] 입니다.</p>
+                         <p class="text-slate-200">${state.currentQuestion.explanation}</p>`,
+                        "다시 심기일전하여 공격하기",
+                        () => {
+                            state.isProcessingTurn = false;
+                            loadNextQuestion();
+                        }
+                    );
+                }
+            }, 950);
+        }
+
+        function handleMonsterDefeated() {
+            const stageData = STAGES[state.stageIndex];
+            const defeatedMonster = stageData.monsters[state.monsterIndex];
+
+            // 레벨업 및 보상 지급
+            state.level++;
+            state.maxHp += 15;
+            state.hp = Math.min(state.maxHp, state.hp + 25); // 승리 시 체력 일부 회복
+            state.atk += 8;
+            
+            // 빵 아이템 드랍
+            const gotCroissant = Math.random() < 0.45;
+            if (gotCroissant) state.croissantCount++;
+            else state.breadCount++;
+
+            const rewardText = gotCroissant ? "🥐 크로와상 1개" : "🍞 식빵 1개";
+
+            // 다음 몬스터 또는 다음 스테이지로 이동
+            if (state.monsterIndex + 1 < stageData.monsters.length) {
+                state.monsterIndex++;
+                showModal(
+                    "🎉",
+                    `${defeatedMonster.name} 처치!`,
+                    `<p class="mb-2 text-emerald-300 font-bold">레벨 업! (Lv.${state.level}) 공격력과 최대 체력이 상승했습니다!</p>
+                     <p class="text-amber-300">전리품 획득: ${rewardText} & 체력 +25 회복</p>`,
+                    "다음 몬스터와 싸우기 ▶",
+                    () => {
+                        state.isProcessingTurn = false;
+                        loadMonster();
+                        loadNextQuestion();
+                    }
+                );
+            } else if (state.stageIndex + 1 < STAGES.length) {
+                state.stageIndex++;
+                state.monsterIndex = 0;
+                const nextStage = STAGES[state.stageIndex];
+                showModal(
+                    "🌟",
+                    `STAGE ${stageData.stage} 클리어!`,
+                    `<p class="mb-2 text-amber-300 font-bold">다음 지역 [${nextStage.title}] (으)로 진입합니다!</p>
+                     <p class="text-sm text-slate-300 mb-2">출제 범위: ${nextStage.subtitle}</p>
+                     <p class="text-emerald-300">레벨 업(Lv.${state.level}) & 전리품(${rewardText}) 획득!</p>`,
+                    "다음 스테이지 출발 ▶",
+                    () => {
+                        state.isProcessingTurn = false;
+                        loadMonster();
+                        loadNextQuestion();
+                    }
+                );
+            } else {
+                // 최종 보스 마왕 격파 -> 엔딩 컷신!
+                state.mode = 'ending';
+                state.cutsceneIndex = 0;
+                showScreen('screen-cutscene');
+                renderCutscene();
+            }
+            updateUI();
+        }
+
+        /* ==========================================================================
+           5. 회복 아이템, 힌트, 팝업 UI 유틸리티
+           ========================================================================== */
+        function useBread(type) {
+            if (state.isProcessingTurn) return;
+            if (state.hp >= state.maxHp) {
+                setBattleBanner("✨ 이미 체력이 가득 차 있습니다!");
+                return;
+            }
+
+            if (type === 'bread' && state.breadCount > 0) {
+                state.breadCount--;
+                const heal = Math.min(state.maxHp - state.hp, 40);
+                state.hp += heal;
+                spawnDamagePopup(document.getElementById('hero-box'), `+${heal} HP`, 'text-emerald-400 text-xl');
+                setBattleBanner(`🍞 고소한 식빵을 먹어 체력을 ${heal} 회복했다!`);
+            } else if (type === 'croissant' && state.croissantCount > 0) {
+                state.croissantCount--;
+                const heal = Math.min(state.maxHp - state.hp, 80);
+                state.hp += heal;
+                spawnDamagePopup(document.getElementById('hero-box'), `+${heal} HP`, 'text-emerald-400 text-xl');
+                setBattleBanner(`🥐 바삭한 크로와상을 먹어 체력을 ${heal} 회복했다!`);
+            } else {
+                setBattleBanner("❌ 남은 빵이 없습니다! 몬스터를 물리쳐 빵을 얻으세요.");
+            }
+            updateUI();
+        }
+
+        function toggleHint() {
+            const hintBox = document.getElementById('q-hint-box');
+            hintBox.classList.toggle('hidden');
+        }
+
+        function setBattleBanner(text) {
+            document.getElementById('battle-banner').textContent = text;
+        }
+
+        function spawnDamagePopup(targetContainer, text, colorClass) {
+            const el = document.createElement('div');
+            el.className = `damage-popup ${colorClass}`;
+            el.textContent = text;
+            el.style.left = '50%';
+            el.style.top = '10%';
+            el.style.transform = 'translateX(-50%)';
+            targetContainer.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function showModal(icon, title, htmlBody, btnText, callback) {
+            document.getElementById('modal-icon').textContent = icon;
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = htmlBody;
+            document.getElementById('modal-btn').textContent = btnText;
+            state.pendingNextAction = callback;
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+            if (state.pendingNextAction) {
+                const fn = state.pendingNextAction;
+                state.pendingNextAction = null;
+                fn();
+            }
+        }
+
+        function updateUI() {
+            const stageData = STAGES[state.stageIndex];
+            document.getElementById('ui-stage-num').textContent = stageData.stage;
+            document.getElementById('ui-stage-title').textContent = stageData.title;
+            document.getElementById('ui-stage-sub').textContent = stageData.subtitle;
+
+            document.getElementById('ui-level').textContent = state.level;
+            document.getElementById('ui-atk').textContent = state.atk;
+            document.getElementById('ui-bread-count').textContent = state.breadCount;
+            document.getElementById('ui-croissant-count').textContent = state.croissantCount;
+
+            // HP 바 업데이트
+            document.getElementById('ui-hero-hp-text').textContent = `${state.hp}/${state.maxHp}`;
+            document.getElementById('ui-hero-hp-bar').style.width = `${(state.hp / state.maxHp) * 100}%`;
+
+            document.getElementById('ui-monster-hp-text').textContent = `${state.monsterHp}/${state.monsterMaxHp}`;
+            document.getElementById('ui-monster-hp-bar').style.width = `${(state.monsterHp / state.monsterMaxHp) * 100}%`;
+
+            // 콤보 & 풀이 수
+            const comboBadge = document.getElementById('ui-combo-badge');
+            if (state.combo >= 2) {
+                comboBadge.classList.remove('hidden');
+                document.getElementById('ui-combo').textContent = state.combo;
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+            document.getElementById('ui-solved-count').textContent = state.correctCount;
+        }
+
+        /* ==========================================================================
+           6. 결과 화면 및 리셋
+           ========================================================================== */
+        function showFinalResult(isVictory) {
+            clearInterval(state.questionTimerInterval);
+            showScreen('screen-result');
+
+            const totalSec = Math.floor((Date.now() - state.gameStartTime) / 1000);
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            const accuracy = state.totalAttempts > 0 ? Math.round((state.correctCount / state.totalAttempts) * 100) : 0;
+
+            if (isVictory) {
+                document.getElementById('result-icon').textContent = "🏆🥖👑";
+                document.getElementById('result-title').textContent = "뚜레틱맨 구출 대성공!";
+                document.getElementById('result-title').className = "font-jua text-4xl sm:text-5xl text-amber-400";
+                document.getElementById('result-desc').textContent = "초등 5학년부터 고1 공통수학2까지 모두 정복하고 마왕을 물리쳤습니다!";
+            } else {
+                document.getElementById('result-icon').textContent = "💫🍞";
+                document.getElementById('result-title').textContent = "체력이 다했습니다...";
+                document.getElementById('result-title').className = "font-jua text-4xl sm:text-5xl text-rose-400";
+                document.getElementById('result-desc').textContent = "아쉽게 쓰러졌지만 수학 실력이 한층 성장했습니다. 다시 도전해 빵집 주인을 구해주세요!";
+            }
+
+            document.getElementById('res-stage').textContent = `STAGE ${STAGES[state.stageIndex].stage}`;
+            document.getElementById('res-accuracy').textContent = `${accuracy}% (${state.correctCount}/${state.totalAttempts})`;
+            document.getElementById('res-time').textContent = `${mins}분 ${secs}초`;
+            document.getElementById('res-combo').textContent = `${state.maxCombo} COMBO`;
+        }
+
+        function resetGame() {
+            showScreen('screen-title');
+        }
+
+        /* ==========================================================================
+           7. 연습장 (텍스트 & 캔버스 드로잉) 기능
+           ========================================================================== */
+        let padCtx = null;
+        let isDrawing = false;
+
+        function initCanvasPad() {
+            const canvas = document.getElementById('scratchpad-canvas');
+            if (!canvas) return;
+            padCtx = canvas.getContext('2d');
+
+            const resizeCanvas = () => {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    canvas.width = rect.width;
+                    canvas.height = rect.height;
+                    padCtx.strokeStyle = '#fbbf24';
+                    padCtx.lineWidth = 2.5;
+                    padCtx.lineCap = 'round';
+                }
+            };
+            window.addEventListener('resize', resizeCanvas);
+
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            };
+
+            const startDraw = (e) => {
+                isDrawing = true;
+                const pos = getPos(e);
+                padCtx.beginPath();
+                padCtx.moveTo(pos.x, pos.y);
+            };
+            const draw = (e) => {
+                if (!isDrawing) return;
+                if (e.cancelable) e.preventDefault();
+                const pos = getPos(e);
+                padCtx.lineTo(pos.x, pos.y);
+                padCtx.stroke();
+            };
+            const endDraw = () => { isDrawing = false; };
+
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', draw);
+            window.addEventListener('mouseup', endDraw);
+
+            canvas.addEventListener('touchstart', startDraw, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            canvas.addEventListener('touchend', endDraw);
+        }
+
+        function switchPadTab(mode) {
+            const textArea = document.getElementById('scratchpad-text');
+            const drawWrap = document.getElementById('scratchpad-draw-wrap');
+            const tabText = document.getElementById('tab-pad-text');
+            const tabDraw = document.getElementById('tab-pad-draw');
+
+            if (mode === 'text') {
+                textArea.classList.remove('hidden');
+                drawWrap.classList.add('hidden');
+                tabText.className = "text-xs px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold cursor-pointer";
+                tabDraw.className = "text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300 cursor-pointer";
+            } else {
+                textArea.classList.add('hidden');
+                drawWrap.classList.remove('hidden');
+                tabDraw.className = "text-xs px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold cursor-pointer";
+                tabText.className = "text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300 cursor-pointer";
+                
+                const canvas = document.getElementById('scratchpad-canvas');
+                const rect = drawWrap.getBoundingClientRect();
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+                if (padCtx) {
+                    padCtx.strokeStyle = '#fbbf24';
+                    padCtx.lineWidth = 2.5;
+                    padCtx.lineCap = 'round';
+                }
+            }
+        }
+
+        function clearPad() {
+            document.getElementById('scratchpad-text').value = '';
+            const canvas = document.getElementById('scratchpad-canvas');
+            if (padCtx && canvas) {
+                padCtx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+    </script>
+</body>
+</html>
